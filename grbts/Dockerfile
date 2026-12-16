@@ -5,7 +5,7 @@
 FROM registry.access.redhat.com/ubi10/ubi-minimal AS builder
 
 # renovate: datasource=conda depName=gurobi/gurobi extractVersion=^(?<version>\d+\.\d+)(?:\.\d+)?$
-ARG GRBVER=13.0
+ARG GRBVER=14.0
 ARG GRBARCH=linux64
 
 USER root
