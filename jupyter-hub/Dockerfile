@@ -15,11 +15,13 @@ RUN curl --fail --remote-name https://repo.anaconda.com/miniconda/Miniconda3-lat
     conda clean --all --yes && \
     conda info
 
-RUN conda install --quiet --yes jupyterhub && \
-    conda install --quiet --yes oauthenticator && \
-    conda install --quiet --yes python-kubernetes && \
-    conda install --quiet --yes jupyterhub-kubespawner && \
-    conda install --quiet --yes conda-forge::jupyterhub-idle-culler && \
+RUN conda install --yes \
+        jupyterhub \
+        oauthenticator \
+        python-kubernetes \
+        jupyterhub-kubespawner \
+        conda-forge::jupyterhub-idle-culler \
+        && \
     conda clean --all --yes && \
     jupyterhub --version
 

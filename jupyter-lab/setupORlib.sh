@@ -2,13 +2,29 @@
 
 set -ex
 
+if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "x86_64" ]; then
+    CPLEX_VER=${CPLEX_VER:-22.1}
+    GUROBI_VER=${GUROBI_VER:-14.0}
+    XPRESS_VER=${XPRESS_VER:-9.8}
+else true; fi
+
+# renovate: datasource=conda depName=ibmdecisionoptimization/cplex extractVersion=^(?<version>\d+\.\d+)(?:\.\d+)*$
+CPLEX_VER=${CPLEX_VER:-22.2}
+# https://pypi.org/project/cplex/
+
+# renovate: datasource=conda depName=gurobi/gurobi extractVersion=^(?<version>\d+\.\d+)(?:\.\d+)?$
+GUROBI_VER=${GUROBI_VER:-14.0}
+# https://pypi.org/project/gurobipy/
+
 # renovate: datasource=conda depName=fico-xpress/xpress extractVersion=^(?<version>\d+\.\d+)(?:\.\d+)?$
 XPRESS_VER=${XPRESS_VER:-9.9}
+# https://pypi.org/project/xpress/
+# https://pypi.org/project/xpresslibs/
 
 export CONDA_PKGS_DIRS=$HOME/.orlibs/pkgsx/
-conda create --quiet --yes --prefix $HOME/.orlibs/pycpx --no-deps ibmdecisionoptimization::cplex
-conda create --quiet --yes --prefix $HOME/.orlibs/pygrb --no-deps gurobi::gurobi
-conda create --quiet --yes --prefix $HOME/.orlibs/pyxpr --no-deps fico-xpress::xpress=${XPRESS_VER} fico-xpress::xpresslibs=${XPRESS_VER}
+conda create --yes --prefix $HOME/.orlibs/pycpx --no-deps ibmdecisionoptimization::cplex=${CPLEX_VER}
+conda create --yes --prefix $HOME/.orlibs/pygrb --no-deps gurobi::gurobi=${GUROBI_VER}
+conda create --yes --prefix $HOME/.orlibs/pyxpr --no-deps fico-xpress::xpress=${XPRESS_VER} fico-xpress::xpresslibs=${XPRESS_VER}
 conda clean --all --yes
 find $HOME/.orlibs/pycpx/ -type f -name libcplex\*   -ls
 find $HOME/.orlibs/pygrb/ -type f -name libgurobi\*  -ls
@@ -44,9 +60,9 @@ if [ "$(uname -s)" = "Darwin" ]; then
     else true; fi
 else true; fi
 
-conda remove --quiet --yes --prefix $HOME/.orlibs/pycpx --all
-conda remove --quiet --yes --prefix $HOME/.orlibs/pygrb --all
-conda remove --quiet --yes --prefix $HOME/.orlibs/pyxpr --all
+conda remove --yes --prefix $HOME/.orlibs/pycpx --all
+conda remove --yes --prefix $HOME/.orlibs/pygrb --all
+conda remove --yes --prefix $HOME/.orlibs/pyxpr --all
 conda clean --all --yes
 rm -r $HOME/.orlibs/pkgsx/
 find $HOME/.orlibs/

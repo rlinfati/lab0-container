@@ -7,10 +7,10 @@ RUN dnf --assumeyes install unzip xz rsync openssh-clients python3-pip && \
     dnf clean all
 
 # renovate: datasource=github-releases depName=rclone/rclone
-ARG RCLONE_VER=v1.75.2
+ARG RCLONE_VER=v1.76.1
 ARG RCLONE_MAC=amd64
 # renovate: datasource=github-tags depName=FFmpeg/FFmpeg extractVersion=^n(?<version>\d+\.\d+)(?:\.\d+)?$
-ARG FFMPEG_VER=9.0
+ARG FFMPEG_VER=9.1
 ARG FFMPEG_MAC=linux64
 
 RUN curl --fail --location --remote-name https://downloads.rclone.org/${RCLONE_VER}/rclone-${RCLONE_VER}-linux-${RCLONE_MAC}.zip && \

@@ -12,10 +12,12 @@ WORKDIR /tmp/
 ENV PATH=$PATH:/opt/conda/bin/
 ARG CONDA_PLUGINS_AUTO_ACCEPT_TOS=true
 
-RUN microdnf --assumeyes install git-core && \
-    microdnf --assumeyes install unzip zip tar gzip && \
-    microdnf --assumeyes install findutils dos2unix && \
-    microdnf --assumeyes install shadow-utils procps-ng && \
+RUN microdnf --assumeyes install \
+        git-core \
+        unzip zip tar gzip \
+        findutils dos2unix \
+        shadow-utils procps-ng \
+        && \
     microdnf clean all
 
 RUN curl --fail --remote-name https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-$(uname -m).sh && \
@@ -24,7 +26,11 @@ RUN curl --fail --remote-name https://repo.anaconda.com/miniconda/Miniconda3-lat
     conda clean --all --yes && \
     conda info
 
-RUN conda install --quiet --yes jupyterlab jupyterhub-singleuser nb_conda_kernels && \
+RUN conda install --yes \
+        jupyterlab \
+        jupyterhub-singleuser \
+        nb_conda_kernels \
+        && \
     conda clean --all --yes && \
     jupyter --version && \
     jupyterhub --version
@@ -47,9 +53,11 @@ FROM base AS devcpp
 USER root
 WORKDIR /tmp/
 
-RUN microdnf --assumeyes install gcc gcc-c++ gdb make cmake && \
-    microdnf --assumeyes install clang && \
-    microdnf --assumeyes install strace && \
+RUN microdnf --assumeyes install \
+        gcc gcc-c++ gdb make cmake \
+        clang \
+        strace \
+        && \
     microdnf --assumeyes remove python-unversioned-command && \
     microdnf clean all
 
@@ -62,19 +70,21 @@ WORKDIR /home/jovyan/
 
 FROM base AS anaconda
 
-RUN conda create --quiet --yes --name Anaconda anaconda && \
-    conda install --name Anaconda --yes gurobi::gurobi && \
-    conda install --name Anaconda --yes ibmdecisionoptimization::cplex && \
-    conda install --name Anaconda --yes fico-xpress::xpress && \
+RUN conda create --yes --name Anaconda anaconda && \
+    conda install --name Anaconda --yes \
+        gurobi::gurobi \
+        ibmdecisionoptimization::cplex \
+        fico-xpress::xpress \
+        && \
     conda clean --all --yes && \
     test -d /home/jovyan/.conda/envs/Anaconda && \
     conda env list
 
-###############
-# Stage julia #
-###############
+###################
+# Stage juliabase #
+###################
 
-FROM base AS julia
+FROM base AS juliabase
 
 USER root
 WORKDIR /tmp/
@@ -104,48 +114,38 @@ RUN if [ "$(uname -m)" = "x86_64" ]; then \
 USER jovyan
 WORKDIR /home/jovyan/
 
-COPY setup.jl      /opt/
-COPY setupAMPL.sh  /opt/
-COPY setupORlib.sh /opt/
-
 RUN julia --threads auto --eval "using InteractiveUtils; versioninfo(); @ccall jl_dump_host_cpu()::Cvoid"
 RUN julia --threads auto --eval "import Pkg; Pkg.add(\"IJulia\")"
+
+COPY setupAMPL.sh  /opt/
+COPY setupORlib.sh /opt/
+COPY setupPkg.jl   /opt/
+COPY setupCUDA.jl  /opt/
+
+###############
+# Stage julia #
+###############
+
+FROM juliabase AS julia
+
+RUN julia --threads auto --eval "using InteractiveUtils; versioninfo(); @ccall jl_dump_host_cpu()::Cvoid"
 RUN sh /opt/setupORlib.sh
-RUN julia --threads auto /opt/setup.jl
+RUN julia --threads auto /opt/setupPkg.jl
 
 ###################
 # Stage juliacuda #
 ###################
 
-FROM julia AS juliacuda
+FROM juliabase AS juliacuda
 
 ARG JULIA_CPU_TARGET=native
-# renovate: datasource=conda depName=nvidia/cuda-toolkit extractVersion=^(?<version>\d+\.\d+)(?:\.\d+)?$
-ARG CUDA_VER=13.4
+# renovate: datasource=custom.julia-jll-artifacts depName=CUDA_Runtime_jll extractVersion=^cuda\s=\s"(?<version>\d+\.\d+)"$
+ARG CUDA_RUNTIME_VER=13.5
+# renovate: datasource=custom.julia-jll-artifacts depName=CUDA_Compiler_jll extractVersion=^cuda\s=\s"(?<version>\d+\.\d+)"$
+ARG CUDA_COMPILER_VER=13.5
 
 RUN julia --threads auto --eval "using InteractiveUtils; versioninfo(); @ccall jl_dump_host_cpu()::Cvoid"
-
-RUN julia --threads auto <<EOF
-    # LocalPreferences
-    import Pkg
-    filelp = joinpath(homedir(), ".julia/environments")
-    filelp = joinpath(filelp, "v\$(Base.VERSION.major).\$(Base.VERSION.minor)")
-    mkpath(filelp)
-    filelp = joinpath(filelp, "LocalPreferences.toml")
-    write(filelp, "[CUDA_Runtime_jll]\nversion = \"${CUDA_VER}\"\n\n[CUDA_Compiler_jll]\nversion = \"${CUDA_VER}\"\n")
-    # CUDA_Runtime_jll
-    Pkg.add("CUDA_Runtime_jll")
-    import CUDA_Runtime_jll
-    @show CUDA_Runtime_jll.host_platform
-    # CUDA_Compiler_jll
-    Pkg.add("CUDA_Compiler_jll")
-    import CUDA_Compiler_jll
-    @show CUDA_Compiler_jll.host_platform
-    # CUDA
-    Pkg.add("CUDA")
-    import CUDA
-    CUDA.precompile_runtime()
-EOF
+RUN julia --threads auto /opt/setupCUDA.jl
 
 #################
 # Stage $TARGET #

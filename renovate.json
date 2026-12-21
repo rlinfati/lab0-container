@@ -8,6 +8,12 @@
     "github-actions",
     "dockerfile"
   ],
+  "customDatasources": {
+    "julia-jll-artifacts": {
+      "defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/JuliaBinaryWrappers/{{packageName}}.jl/main/Artifacts.toml",
+      "format": "plain"
+    }
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -26,6 +32,12 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\s+\\w+=\\$\\{\\w+:-(?<currentValue>[^}]+)\\}"
       ]
+    }
+  ],
+  "packageRules": [
+    {
+      "matchDatasources": ["custom.julia-jll-artifacts"],
+      "groupName": "CUDA JLL"
     }
   ],
   "dependencyDashboard": true,
