@@ -128,7 +128,9 @@ COPY setupCUDA.jl  /opt/
 
 FROM juliabase AS julia
 
+ARG JULIA_CPU_TARGET=native
 RUN julia --threads auto --eval "using InteractiveUtils; versioninfo(); @ccall jl_dump_host_cpu()::Cvoid"
+
 RUN sh /opt/setupORlib.sh
 RUN julia --threads auto /opt/setupPkg.jl
 
@@ -139,12 +141,8 @@ RUN julia --threads auto /opt/setupPkg.jl
 FROM juliabase AS juliacuda
 
 ARG JULIA_CPU_TARGET=native
-# renovate: datasource=custom.julia-jll-artifacts depName=CUDA_Runtime_jll extractVersion=^cuda\s=\s"(?<version>\d+\.\d+)"$
-ARG CUDA_RUNTIME_VER=13.5
-# renovate: datasource=custom.julia-jll-artifacts depName=CUDA_Compiler_jll extractVersion=^cuda\s=\s"(?<version>\d+\.\d+)"$
-ARG CUDA_COMPILER_VER=13.5
-
 RUN julia --threads auto --eval "using InteractiveUtils; versioninfo(); @ccall jl_dump_host_cpu()::Cvoid"
+
 RUN julia --threads auto /opt/setupCUDA.jl
 
 #################
